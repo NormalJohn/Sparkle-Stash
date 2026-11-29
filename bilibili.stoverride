@@ -37,6 +37,17 @@ arguments:
     type: input
     default: DIRECT
     required: true
+  optimize_cdn:
+    title: 优化CDN
+    description: 实验功能，默认关闭。开启后，将部分哔哩哔哩视频播放和预加载地址改写到镜像 CDN。
+    type: switch
+    default: false
+  cdn_host:
+    title: 自定义CDN
+    description: 填写镜像 CDN 的主机名，例如 upos-sz-mirrorcos.bilivideo.com（腾讯云，默认）或 upos-sz-mirrorali.bilivideo.com（阿里云）。开启优化 CDN 后生效。
+    type: input
+    default: upos-sz-mirrorcos.bilivideo.com
+    required: true
   block_p2p:
     title: 屏蔽P2P
     description: 开启后，拦截哔哩哔哩覆写中的 P2P 目标端口 4480、4483 和 9102。
@@ -120,7 +131,7 @@ http:
     require-body: true
     binary-mode: true
     engine: webkit
-    argument: '{"purifyComment":${args.purify_comment|json},"logLevel":${args.log_level|json},"enabled":${args.optimize_comments|json}}'
+    argument: '{"purifyComment":${args.purify_comment|json},"optimizeCdn":${args.optimize_cdn|json},"cdnHost":${args.cdn_host|json},"logLevel":${args.log_level|json},"enabled":${args.optimize_comments|json}}'
   - name: sparkle.bilibili.protobuf.request.js
     timeout: 10
     type: request
@@ -139,7 +150,7 @@ http:
     match: ^https:\/\/app\.bilibili\.com\/x\/(?:resource\/show\/tab\/v2|v2\/(?:splash\/(?:show|event\/list2)|feed\/index(?:\/story)?|account\/(?:mine(?:\/ipad)?|myinfo)))\?
     require-body: true
     engine: webkit
-    argument: '{"showCreatorHub":${args.creator_hub|json}}'
+    argument: '{"showCreatorHub":${args.creator_hub|json},"optimizeCdn":${args.optimize_cdn|json},"cdnHost":${args.cdn_host|json},"logLevel":${args.log_level|json}}'
   - name: sparkle.bilibili.json.js
     type: response
     match: ^https:\/\/api\.live\.bilibili\.com\/xlive\/(?:app-interface\/v2\/index\/feed|app-room\/v1\/index\/getInfoBy(?:Room|User))\?
@@ -156,7 +167,7 @@ http:
     require-body: true
     binary-mode: true
     engine: webkit
-    argument: '{"displayUpList":${args.display_up_list|json},"purifyComment":${args.purify_comment|json},"sponsorBlock":${args.sponsor_block|json},"logLevel":${args.log_level|json}}'
+    argument: '{"displayUpList":${args.display_up_list|json},"purifyComment":${args.purify_comment|json},"sponsorBlock":${args.sponsor_block|json},"optimizeCdn":${args.optimize_cdn|json},"cdnHost":${args.cdn_host|json},"logLevel":${args.log_level|json}}'
   mitm:
   - grpc.biliapi.net
   - app.bilibili.com
@@ -166,17 +177,17 @@ http:
   - line3-h5-mobile-api.biligame.com
 script-providers:
   sparkle.bilibili.protobuf.request.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a046ecc8f6c9fa4984ada3a2a227744d6a7f3a49ddaeaff6d39bd9919fde53c/scripts/bilibili.protobuf.request.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/ab5b2493b6b69242c82969685ac682473bcaa74e1e4d0e045a30bad97253cee8/scripts/bilibili.protobuf.request.js'
     interval: 86400
   sparkle.bili-suit-diy.js:
     url: https://raw.githubusercontent.com/kokoryh/Script/d8afcfab97fbfb3d017cfdc759ac7c9c8d784b0d/js/bili-suit-diy.js
     interval: 86400
   sparkle.bilibili.json.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a046ecc8f6c9fa4984ada3a2a227744d6a7f3a49ddaeaff6d39bd9919fde53c/scripts/bilibili.json.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/ab5b2493b6b69242c82969685ac682473bcaa74e1e4d0e045a30bad97253cee8/scripts/bilibili.json.js'
     interval: 86400
   sparkle.webpage.bilibili.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a046ecc8f6c9fa4984ada3a2a227744d6a7f3a49ddaeaff6d39bd9919fde53c/scripts/webpage.bilibili.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/ab5b2493b6b69242c82969685ac682473bcaa74e1e4d0e045a30bad97253cee8/scripts/webpage.bilibili.js'
     interval: 86400
   sparkle.bilibili.protobuf.response.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a046ecc8f6c9fa4984ada3a2a227744d6a7f3a49ddaeaff6d39bd9919fde53c/scripts/bilibili.protobuf.response.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/ab5b2493b6b69242c82969685ac682473bcaa74e1e4d0e045a30bad97253cee8/scripts/bilibili.protobuf.response.js'
     interval: 86400
