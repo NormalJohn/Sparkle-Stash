@@ -65,9 +65,17 @@ for module, config in configs.items():
         subprocess.run(["jq", "-n", "if false then (" + expression + ") else null end"], check=True, capture_output=True)
 
 for module in ("bilibili", "Sparkle-Stash"):
-    sponsor_policy = configs[module]["arguments"]["sponsor_policy"]
+    config = configs[module]
+    sponsor_policy = config["arguments"]["sponsor_policy"]
     assert sponsor_policy["default"] == "DIRECT"
     assert all(term in sponsor_policy["description"] for term in ("DIRECT", "策略组", "bsbsb.top"))
+    assert config["arguments"]["optimize_cdn"]["default"] is False
+    assert config["arguments"]["cdn_host"]["default"] == "upos-sz-mirrorcos.bilivideo.com"
+    cdn_scripts = [entry["name"] for entry in config["http"]["script"]
+                   if '"optimizeCdn":${args.optimize_cdn|json}' in entry.get("argument", "")
+                   and '"cdnHost":${args.cdn_host|json}' in entry["argument"]]
+    assert cdn_scripts == ["sparkle.bilibili.protobuf.request.js", "sparkle.bilibili.json.js",
+                           "sparkle.bilibili.protobuf.response.js"]
 
 kfc = configs["block-ad"]["http"]["body-rewrite"][0].split(" ", 2)[2]
 result = subprocess.check_output(["jq", "-c", kfc], input=b'{"data":{"app6_bootStrapAd":1,"keep":2}}')

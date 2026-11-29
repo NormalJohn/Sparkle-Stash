@@ -20,6 +20,8 @@ PARAMS = {
     "优化评论区加载": ("optimize_comments", True),
     "空降助手": ("sponsor_block", True),
     "空降助手策略": ("sponsor_policy", "DIRECT"),
+    "优化CDN": ("optimize_cdn", False),
+    "自定义CDN": ("cdn_host", "upos-sz-mirrorcos.bilivideo.com"),
     "屏蔽P2P": ("block_p2p", ["OR", "AND"]),
     "日志等级": ("log_level", ["1", "2", "3", "4", "5"]),
     "屏蔽上传按钮": ("block_upload", True),
@@ -52,6 +54,8 @@ PARAMETER_DESCRIPTIONS = {
         "（仅当该组实际存在时），名称需完全一致。"
     ),
     "屏蔽P2P": "开启后，拦截哔哩哔哩覆写中的 P2P 目标端口 4480、4483 和 9102。",
+    "优化CDN": "实验功能，默认关闭。开启后，将部分哔哩哔哩视频播放和预加载地址改写到镜像 CDN。",
+    "自定义CDN": "填写镜像 CDN 的主机名，例如 upos-sz-mirrorcos.bilivideo.com（腾讯云，默认）或 upos-sz-mirrorali.bilivideo.com（阿里云）。开启优化 CDN 后生效。",
     "日志等级": "1：DEBUG。2：INFO。3：WARN。4：ERROR（默认）。5：OFF（关闭日志）。",
     "屏蔽上传按钮": "开启后，隐藏 YouTube 的上传按钮。",
     "屏蔽选段按钮": "开启后，隐藏 YouTube 的选段按钮。",

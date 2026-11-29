@@ -106,6 +106,26 @@ const [feed] = await run('bilibili.json.js', {
 });
 assert.deepEqual(JSON.parse(feed.body).data.items.map(item => item.id), [1]);
 
+const originalMedia = 'https://cache.example/upgcxcode/test.m4s?os=mcdn';
+const cdnHost = 'upos-sz-mirrorali.bilivideo.com';
+const preloadUri = new URL('bilibili://video/1');
+preloadUri.searchParams.set('player_preload', JSON.stringify({ dash: {
+    video: [{ base_url: originalMedia, backup_url: [] }],
+} }));
+for (const optimizeCdn of [false, true]) {
+    const [result] = await run('bilibili.json.js', {
+        $request: { url: 'https://app.bilibili.com/x/v2/feed/index?', method: 'GET', headers: {} },
+        $response: { status: 200, headers: { 'bili-status-code': '0' }, body: JSON.stringify({
+            code: 0, data: { items: [{ card_goto: 'av', card_type: 'small_cover_v2', uri: preloadUri.href }] },
+        }) },
+        $argument: JSON.stringify({ optimizeCdn, cdnHost }),
+    });
+    const uri = new URL(JSON.parse(result.body).data.items[0].uri);
+    const preload = JSON.parse(uri.searchParams.get('player_preload'));
+    assert.equal(preload.dash.video[0].base_url,
+        optimizeCdn ? `http://${cdnHost}/upgcxcode/test.m4s?os=mcdn` : originalMedia);
+}
+
 const creatorSections = [];
 for (const showCreatorHub of [false, true]) {
     const [account] = await run('bilibili.json.js', {
