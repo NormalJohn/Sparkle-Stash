@@ -177,17 +177,17 @@ http:
   - line3-h5-mobile-api.biligame.com
 script-providers:
   sparkle.bilibili.protobuf.request.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/becad0544622810b01a93069437fda89bf9b28f7e4e310ac26828c37b6e83ff5/scripts/bilibili.protobuf.request.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/d6c04e002ee529c04fca6775f47cab9d8ce0f212ac8251caa5c0c24cda5654c7/scripts/bilibili.protobuf.request.js'
     interval: 86400
   sparkle.bili-suit-diy.js:
     url: https://raw.githubusercontent.com/kokoryh/Script/d8afcfab97fbfb3d017cfdc759ac7c9c8d784b0d/js/bili-suit-diy.js
     interval: 86400
   sparkle.bilibili.json.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/becad0544622810b01a93069437fda89bf9b28f7e4e310ac26828c37b6e83ff5/scripts/bilibili.json.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/d6c04e002ee529c04fca6775f47cab9d8ce0f212ac8251caa5c0c24cda5654c7/scripts/bilibili.json.js'
     interval: 86400
   sparkle.webpage.bilibili.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/becad0544622810b01a93069437fda89bf9b28f7e4e310ac26828c37b6e83ff5/scripts/webpage.bilibili.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/d6c04e002ee529c04fca6775f47cab9d8ce0f212ac8251caa5c0c24cda5654c7/scripts/webpage.bilibili.js'
     interval: 86400
   sparkle.bilibili.protobuf.response.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/becad0544622810b01a93069437fda89bf9b28f7e4e310ac26828c37b6e83ff5/scripts/bilibili.protobuf.response.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/d6c04e002ee529c04fca6775f47cab9d8ce0f212ac8251caa5c0c24cda5654c7/scripts/bilibili.protobuf.response.js'
     interval: 86400

@@ -1,0 +1,19 @@
+name: Hanime去广告
+desc: https://hanime1.me
+rules:
+- DOMAIN-SUFFIX,jads.co,REJECT,pre-matching
+- DOMAIN-SUFFIX,juicyads.com,REJECT,pre-matching
+- DOMAIN-SUFFIX,mnaspm.com,REJECT,pre-matching
+http:
+  script:
+  - name: sparkle.webpage.hanime.js
+    type: response
+    match: ^https:\/\/hanime1\.me\/(?!(favicon|css|js|cdn-cgi|load))
+    require-body: true
+    engine: webkit
+  mitm:
+  - hanime1.me
+script-providers:
+  sparkle.webpage.hanime.js:
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/d6c04e002ee529c04fca6775f47cab9d8ce0f212ac8251caa5c0c24cda5654c7/scripts/webpage.hanime.js'
+    interval: 86400
