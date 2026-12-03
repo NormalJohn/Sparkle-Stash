@@ -15,5 +15,5 @@ http:
   - hanime1.me
 script-providers:
   sparkle.webpage.hanime.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/d6c04e002ee529c04fca6775f47cab9d8ce0f212ac8251caa5c0c24cda5654c7/scripts/webpage.hanime.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/7e65048b5cc5a1b835e2bcf6b613539d9c99267a8c3c3d107b1dac46de5d26b4/scripts/webpage.hanime.js'
     interval: 86400
