@@ -14,5 +14,5 @@ http:
   - exhentai.org
 script-providers:
   sparkle.webpage.ehentai.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/a0ac02994e366b48bd481d0fdb2a868ef03bcfdaeffcc12f33b776a1d8157e50/scripts/webpage.ehentai.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/27f62cf24c6eea3e7ea4e3bd77a6054cc2bf7233775d25af1ad89a055feed23f/scripts/webpage.ehentai.js'
     interval: 86400
