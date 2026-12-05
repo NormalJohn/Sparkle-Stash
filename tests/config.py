@@ -9,13 +9,25 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from build import CORE, read_module
+from build import BILIBILI_SPONSORBLOCK_REVISION, CORE, git_file, read_module
 
 upstream, stage = map(Path, sys.argv[1:])
 source = upstream / "release/surge/module"
 version = (stage / "version").read_text().strip()
 assert re.fullmatch("[0-9a-f]{64}", version)
 configs = {p.stem: yaml.safe_load(p.read_text()) for p in stage.glob("*.stoverride")}
+provenance = json.loads((stage / "upstream.json").read_text())
+bilibili_path = source / "bilibili.sgmodule"
+_, latest_bilibili = read_module(bilibili_path)
+if any(line.startswith("{{{空降助手}}} =") for line in latest_bilibili.get("Script", [])):
+    assert "bilibili_upstream" not in provenance
+    pinned_bilibili = None
+else:
+    assert provenance["bilibili_upstream"] == BILIBILI_SPONSORBLOCK_REVISION
+    pinned_bilibili = git_file(upstream, BILIBILI_SPONSORBLOCK_REVISION,
+                               bilibili_path.relative_to(upstream).as_posix())
+bilibili_meta, _ = read_module(bilibili_path, pinned_bilibili)
+cdn_default = re.search(r"(?:^|,)优化CDN:([^,]+)", bilibili_meta["arguments"])[1]
 assert set(configs) == ({p.stem for p in source.glob("*.sgmodule")} - {"extra"}) | {"Sparkle-Stash"}
 for module, config in configs.items():
     http = config.get("http", {})
@@ -23,7 +35,7 @@ for module, config in configs.items():
     specs = config.get("arguments", {})
     assert all(spec["description"].strip() for spec in specs.values()), module
     if module != "Sparkle-Stash":
-        _, original = read_module(source / f"{module}.sgmodule")
+        _, original = read_module(source / f"{module}.sgmodule", pinned_bilibili if module == "bilibili" else None)
         for section, key in (("Map Local", "mock"), ("Body Rewrite", "body-rewrite"), ("URL Rewrite", "url-rewrite")):
             assert len(original.get(section, [])) == len(http.get(key, [])), (module, section)
         assert len(original.get("Script", [])) == len(http.get("script", [])) + len(config.get("cron", {}).get("script", []))
@@ -69,7 +81,7 @@ for module in ("bilibili", "Sparkle-Stash"):
     sponsor_policy = config["arguments"]["sponsor_policy"]
     assert sponsor_policy["default"] == "DIRECT"
     assert all(term in sponsor_policy["description"] for term in ("DIRECT", "策略组", "bsbsb.top"))
-    assert config["arguments"]["optimize_cdn"]["default"] is False
+    assert config["arguments"]["optimize_cdn"]["default"] is (cdn_default not in {"0", "false", "#"})
     assert config["arguments"]["cdn_host"]["default"] == "upos-sz-mirrorcos.bilivideo.com"
     cdn_scripts = [entry["name"] for entry in config["http"]["script"]
                    if '"optimizeCdn":${args.optimize_cdn|json}' in entry.get("argument", "")

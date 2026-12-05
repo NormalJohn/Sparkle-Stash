@@ -27,6 +27,8 @@ GitHub Actions 每 6 小时检查上游默认分支。它先生成候选覆写�
 
 自动测试使用模拟 Stash 脚本接口，包含 SponsorBlock 的固定响应、gzip 与未压缩 Protobuf、广告过滤及个性化配置。iOS 实机导入、真实客户端流量和第三方服务账户功能需在实际环境验证。YouTube 请求回退和播放器 Protobuf 去广告也有测试。其他第三方大型脚本在 CI 中进行语法检查。
 
+上游移除 SponsorBlock 时，哔哩哔哩主模块及其内置脚本使用最后一个保留此功能的上游提交，其余模块继续同步。此时 `upstream.json` 的 `bilibili_upstream` 会标明哔哩哔哩的实际来源。跳过赞助片段仍需要 SponsorBlock 服务可用。
+
 本地运行需要 Python 3、Node 24、Git 和 jq。
 
 ```sh

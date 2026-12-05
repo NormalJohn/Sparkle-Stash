@@ -49,6 +49,12 @@ const search = {
     method: 'POST',
     headers: { te: 'trailers' },
 };
+const [disabledResponse] = await run('bilibili.protobuf.response.js', {
+    $request: search,
+    $response: { status: 200, headers: {}, body: grpc(item('video_ad_')) },
+    $argument: '{"enabled":false}',
+});
+assert.equal(Object.keys(disabledResponse).length, 0);
 for (const compressed of [false, true]) {
     const [result] = await run('bilibili.protobuf.response.js', {
         $request: search,

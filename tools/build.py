@@ -11,6 +11,7 @@ from urllib.request import urlopen
 import yaml
 
 UPSTREAM = "https://raw.githubusercontent.com/kokoryh/Sparkle/refs/heads/master/"
+BILIBILI_SPONSORBLOCK_REVISION = "dc7761201c8912a0450882c480b0ff7b2266cd99"
 PROJECT = Path(__file__).resolve().parents[1]
 CORE = ("bilibili", "bilibili-manga", "youtube", "block-ad", "weibo-intl", "12306")
 PARAMS = {
@@ -54,7 +55,7 @@ PARAMETER_DESCRIPTIONS = {
         "（仅当该组实际存在时），名称需完全一致。"
     ),
     "屏蔽P2P": "开启后，拦截哔哩哔哩覆写中的 P2P 目标端口 4480、4483 和 9102。",
-    "优化CDN": "实验功能，默认关闭。开启后，将部分哔哩哔哩视频播放和预加载地址改写到镜像 CDN。",
+    "优化CDN": "开启后，将部分哔哩哔哩视频播放和预加载地址改写到镜像 CDN。海外用户可指定海外镜像或关闭。",
     "自定义CDN": "填写镜像 CDN 的主机名，例如 upos-sz-mirrorcos.bilivideo.com（腾讯云，默认）或 upos-sz-mirrorali.bilivideo.com（阿里云）。开启优化 CDN 后生效。",
     "日志等级": "1：DEBUG。2：INFO。3：WARN。4：ERROR（默认）。5：OFF（关闭日志）。",
     "屏蔽上传按钮": "开启后，隐藏 YouTube 的上传按钮。",
@@ -103,10 +104,10 @@ def parameter(name, default):
     return key, result
 
 
-def read_module(path):
+def read_module(path, text=None):
     meta, sections = {}, {}
     section = None
-    for raw in path.read_text().splitlines():
+    for raw in (path.read_text() if text is None else text).splitlines():
         line = raw.strip()
         if line.startswith("#!"):
             key, value = line[2:].split("=", 1)
@@ -126,6 +127,26 @@ def script_options(line):
     return dict(part.rstrip(",").split("=", 1) for part in parts)
 
 
+def git_file(checkout, revision, path):
+    return subprocess.check_output(["git", "-C", str(checkout), "show", f"{revision}:{path}"],
+                                   encoding="utf-8")
+
+
+def bilibili_fallback(upstream):
+    path = upstream / "release/surge/module/bilibili.sgmodule"
+    _, sections = read_module(path)
+    if any(line.startswith("{{{空降助手}}} =") for line in sections.get("Script", [])):
+        return None
+
+    revision = BILIBILI_SPONSORBLOCK_REVISION
+    if subprocess.run(["git", "-C", str(upstream), "cat-file", "-e", f"{revision}^{{commit}}"],
+                      capture_output=True).returncode:
+        subprocess.run(["git", "-C", str(upstream), "fetch", "--no-tags", "--depth=1", "origin", revision],
+                       check=True)
+    print(f"Upstream no longer includes SponsorBlock. Using {revision} for the Bilibili module.")
+    return revision
+
+
 class Scripts:
     def __init__(self, upstream, candidates):
         self.upstream = upstream
@@ -134,10 +155,11 @@ class Scripts:
         self.external = {}
         self.refs = {}
 
-    def add(self, url):
+    def add(self, url, revision=None):
         if url.startswith(UPSTREAM + "dist/"):
             stem = url.rsplit("/", 1)[1]
-            source = (self.upstream / "dist" / stem).read_text()
+            name = f"dist/{stem}"
+            source = git_file(self.upstream, revision, name) if revision else (self.upstream / name).read_text()
             if source.count("abort(){$done({abort:!0})}") != 1:
                 raise ValueError(f"Review Stash abort adapter for {stem}")
             source = source.replace("abort(){$done({abort:!0})}", "abort(){$done()}")
@@ -185,9 +207,10 @@ $httpClient.post = (request, callback) => stashClient.post(request, (error, resp
         return self.external[url]
 
 
-def convert(path, scripts):
+def convert(path, scripts, revision=None):
     module = path.stem
-    meta, sections = read_module(path)
+    text = git_file(scripts.upstream, revision, path.relative_to(scripts.upstream).as_posix()) if revision else None
+    meta, sections = read_module(path, text)
     config = {"name": meta["name"], "desc": meta["desc"]}
     http, providers, params = {}, {}, {}
     defaults = dict(item.split(":", 1) for item in meta.get("arguments", "").split(",") if item)
@@ -238,7 +261,7 @@ def convert(path, scripts):
         elif section == "Script":
             for line in lines:
                 options = script_options(line)
-                name, url = scripts.add(options.pop("script-path"))
+                name, url = scripts.add(options.pop("script-path"), revision)
                 kind = options.pop("type")
                 providers[name] = {"url": url, "interval": 86400}
                 entry = {"name": name}
@@ -262,8 +285,8 @@ def convert(path, scripts):
                         entry["argument"] = re.sub(
                             r'"\{\{\{([^}]+)}}}"|\{\{\{([^}]+)}}}',
                             lambda m: arg(m[1] or m[2], json_value=True), argument[1:-1])
-                    if line.startswith(("{{{优化评论区加载}}}", "{{{空降助手}}}")):
-                        toggle = "优化评论区加载" if line.startswith("{{{优化评论区加载}}}") else "空降助手"
+                    toggle = line.split(" = ", 1)[0].removeprefix("{{{").removesuffix("}}}")
+                    if toggle in {"优化评论区加载", "空降助手", "优化CDN"}:
                         entry["argument"] = entry["argument"][:-1] + ',"enabled":' + arg(toggle, json_value=True) + "}"
                     http.setdefault("script", []).append(entry)
                 if options:
@@ -320,20 +343,21 @@ def main():
     args.candidates.mkdir(parents=True, exist_ok=True)
     scripts = Scripts(args.upstream, args.candidates)
     source = args.upstream / "release/surge"
+    fallback_revision = bilibili_fallback(args.upstream)
     modules = {}
     for path in sorted((source / "module").glob("*.sgmodule")):
         if path.stem == "extra":
             _, sections = read_module(path)
             assert set(sections) == {"General"} and len(sections["General"]) == 6
             continue  # External access and LAN exposure are set in the Stash app.
-        modules[path.stem] = convert(path, scripts)
+        modules[path.stem] = convert(path, scripts, fallback_revision if path.stem == "bilibili" else None)
     modules["Sparkle-Stash"] = merge([modules[name] for name in CORE])
     upstream = subprocess.check_output(["git", "-C", str(args.upstream), "rev-parse", "HEAD"], text=True).strip()
     contents = {f"{name}.stoverride": yaml.safe_dump(config, allow_unicode=True, sort_keys=False, width=10000)
                 for name, config in modules.items()}
     for stem, script in scripts.local.items():
-        # Wrap the optional request interception only. Response processing remains independent.
-        if stem == "bilibili.protobuf.request.js":
+        # Only script entries with an explicit enabled argument use this gate.
+        if stem in {"bilibili.protobuf.request.js", "bilibili.protobuf.response.js"}:
             script = "if (typeof $argument === 'string' && JSON.parse($argument).enabled === false) { $done({}); } else {\n" + script + "\n}\n"
         contents[f"scripts/{stem}"] = script
     rule_dir = source / "rule"
@@ -342,8 +366,10 @@ def main():
     contents["rules/Twitter.yaml"] = yaml.safe_dump({"payload": rules})
     contents["LICENSE.fflate"] = (PROJECT / "node_modules/fflate/LICENSE").read_text()
     contents["LICENSE"] = (args.upstream / "LICENSE").read_text()
-    contents["upstream.json"] = json.dumps({"upstream": upstream, "external_scripts": scripts.external},
-                                          ensure_ascii=False, indent=2) + "\n"
+    provenance = {"upstream": upstream, "external_scripts": scripts.external}
+    if fallback_revision:
+        provenance["bilibili_upstream"] = fallback_revision
+    contents["upstream.json"] = json.dumps(provenance, ensure_ascii=False, indent=2) + "\n"
     version = hashlib.sha256(json.dumps(contents, sort_keys=True).encode()).hexdigest()
     base = f"https://raw.githubusercontent.com/{args.repository}/published/versions/{version}/scripts"
     for name, content in contents.items():
