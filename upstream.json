@@ -1,5 +1,5 @@
 {
-  "upstream": "0f3cb983d96484eacc63e0f84b1ffa87463d1dd2",
+  "upstream": "1b9cde598ba1ae611b34fc53e5f11dccd5bec2c4",
   "external_scripts": {
     "https://raw.githubusercontent.com/kokoryh/Script/master/js/bili-suit-diy.js": [
       "sparkle.bili-suit-diy.js",
@@ -33,5 +33,6 @@
       "sparkle.youtube.request.js",
       "https://raw.githubusercontent.com/Maasea/sgmodule/65075cdb388fc5e3094afd7e7314c67b243f3525/Script/Youtube/youtube.request.js"
     ]
-  }
+  },
+  "bilibili_upstream": "dc7761201c8912a0450882c480b0ff7b2266cd99"
 }
