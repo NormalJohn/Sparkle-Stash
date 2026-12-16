@@ -80,7 +80,13 @@ for module in ("bilibili", "Sparkle-Stash"):
     config = configs[module]
     sponsor_policy = config["arguments"]["sponsor_policy"]
     assert sponsor_policy["default"] == "DIRECT"
-    assert all(term in sponsor_policy["description"] for term in ("DIRECT", "策略组", "bsbsb.top"))
+    assert all(term in sponsor_policy["description"] for term in ("DIRECT", "策略组"))
+    if "空降助手域名:" in bilibili_meta["arguments"]:
+        host = re.search(r"空降助手域名:([^,]+)", bilibili_meta["arguments"])[1]
+        assert config["arguments"]["sponsor_host"]["default"] == host
+        airborne, = [entry for entry in config["http"]["script"] if "DmSegMobile" in entry["match"]]
+        assert '"bsbHost":${args.sponsor_host|json}' in airborne["argument"]
+        assert '"bsbPolicy":${args.sponsor_policy|json}' in airborne["argument"]
     assert config["arguments"]["optimize_cdn"]["default"] is (cdn_default not in {"0", "false", "#"})
     assert config["arguments"]["cdn_host"]["default"] == "upos-sz-mirrorcos.bilivideo.com"
     cdn_scripts = [entry["name"] for entry in config["http"]["script"]

@@ -20,6 +20,7 @@ PARAMS = {
     "过滤置顶评论广告": ("purify_comment", True),
     "优化评论区加载": ("optimize_comments", True),
     "空降助手": ("sponsor_block", True),
+    "空降助手域名": ("sponsor_host", "bsb.prts.cc"),
     "空降助手策略": ("sponsor_policy", "DIRECT"),
     "优化CDN": ("optimize_cdn", False),
     "自定义CDN": ("cdn_host", "upos-sz-mirrorcos.bilivideo.com"),
@@ -49,8 +50,9 @@ PARAMETER_DESCRIPTIONS = {
     "过滤置顶评论广告": "开启后，过滤哔哩哔哩评论区中的置顶广告。",
     "优化评论区加载": "开启后，通过请求脚本处理视频详情和主评论列表；关闭后仍可进行响应改写。",
     "空降助手": "开启后，使用哔哩哔哩 SponsorBlock（空降助手）处理视频的赞助片段。",
+    "空降助手域名": "填写空降助手服务的主机名，例如 bsb.prts.cc。省略协议和路径。",
     "空降助手策略": (
-        "设置空降助手域名 bsbsb.top 的出站策略。填 DIRECT 表示直连（默认）。"
+        "设置空降助手请求的出站策略。填 DIRECT 表示直连（默认）。"
         "想走代理时，填写当前 Stash 配置里已有的代理策略组名称，例如「节点选择」"
         "（仅当该组实际存在时），名称需完全一致。"
     ),
@@ -178,6 +180,14 @@ class Scripts:
                 adapter = '''
 const stashClient = $httpClient;
 $httpClient = Object.create(stashClient);
+$httpClient.get = (request, callback) => {
+    if (!request.policy) return stashClient.get(request, callback);
+    const { policy, headers, ...options } = request;
+    return stashClient.get({
+        ...options,
+        headers: { ...headers, 'X-Stash-Selected-Proxy': encodeURIComponent(policy) },
+    }, callback);
+};
 $httpClient.post = (request, callback) => stashClient.post(request, (error, response, body) => {
     if (response && response.trailers) {
         response = {...response, headers: {...response.headers, ...response.trailers}};

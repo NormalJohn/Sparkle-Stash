@@ -70,11 +70,12 @@ const progress = {
     headers: { 'user-agent': 'bili-universal/91700000', te: 'trailers' },
     body: grpc([8, 1, 16, 2], true),
 };
+const hasSponsorHost = readFileSync(path.join(stage, 'bilibili.stoverride'), 'utf8').includes('bsbHost');
 for (const enabled of [true, false]) {
     const calls = [];
     const [result] = await run('bilibili.protobuf.request.js', {
         $request: progress,
-        $argument: JSON.stringify({ enabled }),
+        $argument: JSON.stringify({ enabled, bsbHost: 'test.example', bsbPolicy: '节点 1' }),
         $httpClient: {
             post(request, callback) {
                 calls.push(request.url);
@@ -84,7 +85,11 @@ for (const enabled of [true, false]) {
             },
             get(request, callback) {
                 calls.push(request.url);
-                assert.match(request.url, /^https:\/\/bsbsb\.top\/api\/skipSegments\?videoID=BV[^&]+&cid=2&category=sponsor$/);
+                assert.equal(new URL(request.url).host, hasSponsorHost ? 'test.example' : 'bsbsb.top');
+                if (hasSponsorHost) {
+                    assert.equal(request.headers['X-Stash-Selected-Proxy'], encodeURIComponent('节点 1'));
+                }
+                assert.match(request.url, /^https:\/\/[^/]+\/api\/skipSegments\?videoID=BV[^&]+&cid=2&category=sponsor$/);
                 callback(null, { status: 200, headers: {} },
                     JSON.stringify([{ actionType: 'skip', segment: [7, 20], videoDuration: 60 }]));
             },
