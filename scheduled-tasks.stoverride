@@ -23,7 +23,7 @@ cron:
     cron: ${args.mgclub_cron}
 script-providers:
   sparkle.cron-sync-artifacts.min.js:
-    url: https://raw.githubusercontent.com/sub-store-org/Sub-Store/4a6fcc43b2b047438fd4b510345909f5cdbc54fc/cron-sync-artifacts.min.js
+    url: https://raw.githubusercontent.com/sub-store-org/Sub-Store/8d613d7e66bf072384654cce74ac16e9bd38560c/cron-sync-artifacts.min.js
     interval: 86400
   sparkle.ihan.js:
     url: https://raw.githubusercontent.com/kokoryh/Script/d8afcfab97fbfb3d017cfdc759ac7c9c8d784b0d/js/ihan.js

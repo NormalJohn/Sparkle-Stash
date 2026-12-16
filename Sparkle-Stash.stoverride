@@ -30,9 +30,15 @@ arguments:
     description: 开启后，使用哔哩哔哩 SponsorBlock（空降助手）处理视频的赞助片段。
     type: switch
     default: true
+  sponsor_host:
+    title: 空降助手域名
+    description: 填写空降助手服务的主机名，例如 bsb.prts.cc。省略协议和路径。
+    type: input
+    default: bsb.prts.cc
+    required: true
   sponsor_policy:
     title: 空降助手策略
-    description: 设置空降助手域名 bsbsb.top 的出站策略。填 DIRECT 表示直连（默认）。想走代理时，填写当前 Stash 配置里已有的代理策略组名称，例如「节点选择」（仅当该组实际存在时），名称需完全一致。
+    description: 设置空降助手请求的出站策略。填 DIRECT 表示直连（默认）。想走代理时，填写当前 Stash 配置里已有的代理策略组名称，例如「节点选择」（仅当该组实际存在时），名称需完全一致。
     type: input
     default: DIRECT
     required: true
@@ -152,7 +158,7 @@ http:
   - ^https:\/\/api\.live\.bilibili\.com\/xlive\/open-interface\/v2\/tracker\/conf\? response-jq .data.domains = ["wss://tracker.chat.bilibili.com"]
   - ^https:\/\/api\.bilibili\.com\/x\/pd-proxy\/tracker\? response-jq .data[][]? = "stun.chat.bilibili.com:3478"
   - ^https:\/\/api\.bilibili\.com\/pgc\/view\/v2\/app\/season\? response-jq del(.data.payment)
-  - ^https:\/\/api\.bilibili\.com\/pgc\/page\/channel\? response-jq .data.modules |= map(select(.type != "TIP") | if .type == "BANNER" then .module_data.items |= map(select(.url | startswith("https://www.bilibili.com/blackboard/era/") | not)) else . end)
+  - ^https:\/\/api\.bilibili\.com\/(?:pgc\/page\/channel|ogv\/page\/v2\/(?:bangumi|cinema))\? response-jq .data.modules |= map(select(.type | IN("TIP", "TIP_V2") | not) | if .type == "BANNER" then .module_data.items |= map(select(.url | startswith("https://www.bilibili.com/blackboard/era/") | not)) else . end)
   - ^https:\/\/manga\.bilibili\.com\/twirp\/comic\.v1\.(Comic\/AppInit|Home\/HomeFeed)\? response-jq .data as $data | .data[("activity_tab", "flash", "operate") | select($data[.])] = null | if .data.feeds then .data.feeds |= map(select(.type | IN(15, 30) | not)) end
   - ^https:\/\/res\.kfc\.com\.cn\/CRM\/kfcad\/apphome6\/apphome.*\.json response-jq del(.data.app6_bootStrapAd)
   - ^https?:\/\/api\.weibo\.cn\/2\/statuses\/unread_hot_timeline$ response-jq del(.ad, .advertises, .trends) | if .statuses then .statuses |= map(select(((.promotion.type == "ad") or (.mblogtypename | IN("广告", "廣告", "热推", "熱推"))) | not)) end
@@ -176,7 +182,7 @@ http:
     require-body: true
     binary-mode: true
     engine: webkit
-    argument: '{"logLevel":${args.log_level|json},"enabled":${args.sponsor_block|json}}'
+    argument: '{"bsbHost":${args.sponsor_host|json},"bsbPolicy":${args.sponsor_policy|json},"logLevel":${args.log_level|json},"enabled":${args.sponsor_block|json}}'
   - name: sparkle.bili-suit-diy.js
     type: response
     match: ^https:\/\/app\.bilibili\.com\/x\/resource\/show\/skin\?
@@ -204,10 +210,10 @@ http:
     require-body: true
     binary-mode: true
     engine: webkit
-    argument: '{"displayUpList":${args.display_up_list|json},"purifyComment":${args.purify_comment|json},"sponsorBlock":${args.sponsor_block|json},"optimizeCdn":${args.optimize_cdn|json},"cdnHost":${args.cdn_host|json},"logLevel":${args.log_level|json}}'
+    argument: '{"displayUpList":${args.display_up_list|json},"purifyComment":${args.purify_comment|json},"bsb":${args.sponsor_block|json},"optimizeCdn":${args.optimize_cdn|json},"cdnHost":${args.cdn_host|json},"logLevel":${args.log_level|json}}'
   - name: sparkle.bilibili.protobuf.response.js
     type: response
-    match: ^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.app\.(?:dynamic\.v2\.Dynamic\/Dyn(?:AllPersonal|Video(?:Personal))|interface\.v1\.History\/CursorV2)$
+    match: ^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.app\.(?:dynamic\.v2\.Dynamic\/Dyn(?:AllPersonal|Video(?:Personal)?)|interface\.v1\.History\/CursorV2)$
     require-body: true
     binary-mode: true
     engine: webkit
@@ -263,19 +269,19 @@ http:
   - ^https?:\/\/portal\.zjzwfw\.gov\.cn\/app_api\/appHome\/selectStartPic - reject
 script-providers:
   sparkle.bilibili.protobuf.request.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/01315ed81cded8555b992df4c2aa6fa8e993bd8e8e65aaa5fe65ac909f0733a1/scripts/bilibili.protobuf.request.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/bilibili.protobuf.request.js'
     interval: 86400
   sparkle.bili-suit-diy.js:
     url: https://raw.githubusercontent.com/kokoryh/Script/d8afcfab97fbfb3d017cfdc759ac7c9c8d784b0d/js/bili-suit-diy.js
     interval: 86400
   sparkle.bilibili.json.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/01315ed81cded8555b992df4c2aa6fa8e993bd8e8e65aaa5fe65ac909f0733a1/scripts/bilibili.json.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/bilibili.json.js'
     interval: 86400
   sparkle.webpage.bilibili.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/01315ed81cded8555b992df4c2aa6fa8e993bd8e8e65aaa5fe65ac909f0733a1/scripts/webpage.bilibili.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/webpage.bilibili.js'
     interval: 86400
   sparkle.bilibili.protobuf.response.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/01315ed81cded8555b992df4c2aa6fa8e993bd8e8e65aaa5fe65ac909f0733a1/scripts/bilibili.protobuf.response.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/bilibili.protobuf.response.js'
     interval: 86400
   sparkle.youtube.response.js:
     url: https://raw.githubusercontent.com/Maasea/sgmodule/65075cdb388fc5e3094afd7e7314c67b243f3525/Script/Youtube/youtube.response.js
@@ -284,10 +290,9 @@ script-providers:
     url: https://raw.githubusercontent.com/Maasea/sgmodule/65075cdb388fc5e3094afd7e7314c67b243f3525/Script/Youtube/youtube.request.js
     interval: 86400
   sparkle.12306.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/01315ed81cded8555b992df4c2aa6fa8e993bd8e8e65aaa5fe65ac909f0733a1/scripts/12306.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/12306.js'
     interval: 86400
 rules:
-- DOMAIN,bsbsb.top,${args.sponsor_policy}
 - DOMAIN,dns.google,REJECT,pre-matching
 - DOMAIN,api.biliapi.com,REJECT,pre-matching
 - DOMAIN,app.biliapi.com,REJECT,pre-matching
