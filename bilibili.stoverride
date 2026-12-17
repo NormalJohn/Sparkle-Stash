@@ -132,7 +132,7 @@ http:
   - name: sparkle.bilibili.protobuf.request.js
     timeout: 10
     type: request
-    match: ^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(?:app\.viewunite\.v1\.View\/View|main\.community\.reply\.v1\.Reply\/MainList)$
+    match: ^https:\/\/grpc\.biliapi\.net\/bilibili\.(?:app\.viewunite\.v1\.View\/View|main\.community\.reply\.v1\.Reply\/MainList)$
     require-body: true
     binary-mode: true
     engine: webkit
@@ -189,17 +189,17 @@ http:
   - line3-h5-mobile-api.biligame.com
 script-providers:
   sparkle.bilibili.protobuf.request.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/bilibili.protobuf.request.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/c6fb12a909666b1dd29e2cf7c4a318e49e2fd5489436c02389e665383a253d96/scripts/bilibili.protobuf.request.js'
     interval: 86400
   sparkle.bili-suit-diy.js:
     url: https://raw.githubusercontent.com/kokoryh/Script/d8afcfab97fbfb3d017cfdc759ac7c9c8d784b0d/js/bili-suit-diy.js
     interval: 86400
   sparkle.bilibili.json.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/bilibili.json.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/c6fb12a909666b1dd29e2cf7c4a318e49e2fd5489436c02389e665383a253d96/scripts/bilibili.json.js'
     interval: 86400
   sparkle.webpage.bilibili.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/webpage.bilibili.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/c6fb12a909666b1dd29e2cf7c4a318e49e2fd5489436c02389e665383a253d96/scripts/webpage.bilibili.js'
     interval: 86400
   sparkle.bilibili.protobuf.response.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/b9d792b7dab09e271d8fee30cc64ec47776ff68a4790122a8ce5b8eeb02394cd/scripts/bilibili.protobuf.response.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/c6fb12a909666b1dd29e2cf7c4a318e49e2fd5489436c02389e665383a253d96/scripts/bilibili.protobuf.response.js'
     interval: 86400
