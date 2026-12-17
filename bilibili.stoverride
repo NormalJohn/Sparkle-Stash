@@ -1,5 +1,15 @@
 name: 哔哩哔哩增强
 desc: 拜托，没有广告的哔哩哔哩真的超酷的
+rules:
+- DOMAIN,dns.google,REJECT,pre-matching
+- DOMAIN,api.biliapi.com,REJECT,pre-matching
+- DOMAIN,app.biliapi.com,REJECT,pre-matching
+- DOMAIN,api.biliapi.net,REJECT,pre-matching
+- DOMAIN,app.biliapi.net,REJECT,pre-matching
+- AND,((DOMAIN-SUFFIX,chat.bilibili.com), (OR,((DOMAIN-KEYWORD,stun), (DOMAIN-KEYWORD,tracker), (DOMAIN-KEYWORD,p2p)))),REJECT,pre-matching
+- AND,((DST-PORT,4480),(${args.block_p2p},((DST-PORT,1),(NOT,((DST-PORT,1)))))),REJECT,pre-matching
+- AND,((DST-PORT,4483),(${args.block_p2p},((DST-PORT,1),(NOT,((DST-PORT,1)))))),REJECT,pre-matching
+- AND,((DST-PORT,9102),(${args.block_p2p},((DST-PORT,1),(NOT,((DST-PORT,1)))))),REJECT,pre-matching
 arguments-version: 1
 arguments:
   display_up_list:
@@ -75,16 +85,6 @@ arguments:
     - value: '3'
     - value: '4'
     - value: '5'
-rules:
-- DOMAIN,dns.google,REJECT,pre-matching
-- DOMAIN,api.biliapi.com,REJECT,pre-matching
-- DOMAIN,app.biliapi.com,REJECT,pre-matching
-- DOMAIN,api.biliapi.net,REJECT,pre-matching
-- DOMAIN,app.biliapi.net,REJECT,pre-matching
-- AND,((DOMAIN-SUFFIX,chat.bilibili.com), (OR,((DOMAIN-KEYWORD,stun), (DOMAIN-KEYWORD,tracker), (DOMAIN-KEYWORD,p2p)))),REJECT,pre-matching
-- AND,((DST-PORT,4480),(${args.block_p2p},((DST-PORT,1),(NOT,((DST-PORT,1)))))),REJECT,pre-matching
-- AND,((DST-PORT,4483),(${args.block_p2p},((DST-PORT,1),(NOT,((DST-PORT,1)))))),REJECT,pre-matching
-- AND,((DST-PORT,9102),(${args.block_p2p},((DST-PORT,1),(NOT,((DST-PORT,1)))))),REJECT,pre-matching
 http:
   mock:
   - match: ^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/list\?
@@ -189,17 +189,17 @@ http:
   - line3-h5-mobile-api.biligame.com
 script-providers:
   sparkle.bilibili.protobuf.request.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/c6fb12a909666b1dd29e2cf7c4a318e49e2fd5489436c02389e665383a253d96/scripts/bilibili.protobuf.request.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/4d5c92e60dd0ef1439b63a663508c9078a95fffe12c5a9cdd1ff40ceb860cb5f/scripts/bilibili.protobuf.request.js'
     interval: 86400
   sparkle.bili-suit-diy.js:
     url: https://raw.githubusercontent.com/kokoryh/Script/d8afcfab97fbfb3d017cfdc759ac7c9c8d784b0d/js/bili-suit-diy.js
     interval: 86400
   sparkle.bilibili.json.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/c6fb12a909666b1dd29e2cf7c4a318e49e2fd5489436c02389e665383a253d96/scripts/bilibili.json.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/4d5c92e60dd0ef1439b63a663508c9078a95fffe12c5a9cdd1ff40ceb860cb5f/scripts/bilibili.json.js'
     interval: 86400
   sparkle.webpage.bilibili.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/c6fb12a909666b1dd29e2cf7c4a318e49e2fd5489436c02389e665383a253d96/scripts/webpage.bilibili.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/4d5c92e60dd0ef1439b63a663508c9078a95fffe12c5a9cdd1ff40ceb860cb5f/scripts/webpage.bilibili.js'
     interval: 86400
   sparkle.bilibili.protobuf.response.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/c6fb12a909666b1dd29e2cf7c4a318e49e2fd5489436c02389e665383a253d96/scripts/bilibili.protobuf.response.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/4d5c92e60dd0ef1439b63a663508c9078a95fffe12c5a9cdd1ff40ceb860cb5f/scripts/bilibili.protobuf.response.js'
     interval: 86400

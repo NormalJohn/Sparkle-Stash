@@ -1,5 +1,10 @@
 name: MTProto
 desc: 优化 Telegram 转圈问题
+mtproto:
+  port: ${args.port}
+  secret: ${args.secret}
+  ipv6: ${args.ipv6}
+  dc-config-url: ${args.dc_config_url}
 arguments-version: 1
 arguments:
   port:
@@ -28,8 +33,3 @@ arguments:
     type: input
     default: https://ruleset.skk.moe/Internal/mtproto-dc-config.json
     required: true
-mtproto:
-  port: ${args.port}
-  secret: ${args.secret}
-  ipv6: ${args.ipv6}
-  dc-config-url: ${args.dc_config_url}

@@ -1,5 +1,12 @@
 name: 定时任务
 desc: Scheduled tasks
+cron:
+  script:
+  - name: sparkle.cron-sync-artifacts.min.js
+    timeout: 120
+    cron: ${args.substore_cron}
+  - name: sparkle.ihan.js
+    cron: ${args.mgclub_cron}
 arguments-version: 1
 arguments:
   substore_cron:
@@ -14,13 +21,6 @@ arguments:
     type: input
     default: 55 2 * * *
     required: true
-cron:
-  script:
-  - name: sparkle.cron-sync-artifacts.min.js
-    timeout: 120
-    cron: ${args.substore_cron}
-  - name: sparkle.ihan.js
-    cron: ${args.mgclub_cron}
 script-providers:
   sparkle.cron-sync-artifacts.min.js:
     url: https://raw.githubusercontent.com/sub-store-org/Sub-Store/8d613d7e66bf072384654cce74ac16e9bd38560c/cron-sync-artifacts.min.js
