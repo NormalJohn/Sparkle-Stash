@@ -5,6 +5,7 @@
 
     // Stash may expose gRPC response headers without HTTP/2 trailers.
     function $done(result) {
+        if (result?.abort === true) return finish();
         const output = result?.response ?? result;
         const original = typeof $response === 'undefined' ? undefined : $response;
         if (output?.body instanceof Uint8Array && $request.headers.te === 'trailers'

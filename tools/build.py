@@ -3,17 +3,21 @@ import argparse
 import hashlib
 import json
 import re
-import shlex
 import subprocess
 from pathlib import Path
-from urllib.request import urlopen
+
+from network import download, resolve
+from modules import build_module
 
 import yaml
 
 UPSTREAM = "https://raw.githubusercontent.com/kokoryh/Sparkle/refs/heads/master/"
-BILIBILI_SPONSORBLOCK_REVISION = "dc7761201c8912a0450882c480b0ff7b2266cd99"
 PROJECT = Path(__file__).resolve().parents[1]
 CORE = ("bilibili", "bilibili-manga", "youtube", "block-ad", "weibo-intl", "12306")
+REQUIRED_MODULES = set(CORE) | {
+    "block", "boxjs", "dev", "ehentai", "general", "hanime", "missav", "mtproto",
+    "redirect", "safari-search", "scheduled-tasks", "substore",
+}
 PARAMS = {
     "动态最常访问": ("display_up_list", ["auto", "show", "hide"]),
     "创作中心": ("creator_hub", False),
@@ -78,9 +82,19 @@ PARAMETER_DESCRIPTIONS = {
 }
 
 
-def arg(name, *, json_value=False):
-    suffix = "|json" if json_value else ""
-    return "${args." + PARAMS[name][0] + suffix + "}"
+def inferred_parameter(module, name, default, description, quoted):
+    # Keep keys stable if the upstream reorders settings or changes a default.
+    key = "custom_" + hashlib.sha256(f"{module}/{name}".encode()).hexdigest()[:16]
+    spec = {"title": name, "description": description or f"{name}（上游默认值 {default}）"}
+    if quoted:
+        spec.update(type="input", default=default)
+    elif default in ("true", "false"):
+        spec.update(type="switch", default=default == "true")
+    elif re.fullmatch(r"-?(?:0|[1-9][0-9]*)", default):
+        spec.update(type="input", default=int(default), **{"value-type": "integer"})
+    else:
+        raise ValueError(f"Unsupported parameter {module}/{name}")
+    return key, spec
 
 
 def parameter(name, default):
@@ -129,26 +143,6 @@ def script_options(line):
     return dict(part.rstrip(",").split("=", 1) for part in parts)
 
 
-def git_file(checkout, revision, path):
-    return subprocess.check_output(["git", "-C", str(checkout), "show", f"{revision}:{path}"],
-                                   encoding="utf-8")
-
-
-def bilibili_fallback(upstream):
-    path = upstream / "release/surge/module/bilibili.sgmodule"
-    _, sections = read_module(path)
-    if any(line.startswith("{{{空降助手}}} =") for line in sections.get("Script", [])):
-        return None
-
-    revision = BILIBILI_SPONSORBLOCK_REVISION
-    if subprocess.run(["git", "-C", str(upstream), "cat-file", "-e", f"{revision}^{{commit}}"],
-                      capture_output=True).returncode:
-        subprocess.run(["git", "-C", str(upstream), "fetch", "--no-tags", "--depth=1", "origin", revision],
-                       check=True)
-    print(f"Upstream no longer includes SponsorBlock. Using {revision} for the Bilibili module.")
-    return revision
-
-
 class Scripts:
     def __init__(self, upstream, candidates):
         self.upstream = upstream
@@ -157,17 +151,12 @@ class Scripts:
         self.external = {}
         self.refs = {}
 
-    def add(self, url, revision=None):
+    def add(self, url):
         if url.startswith(UPSTREAM + "dist/"):
             stem = url.rsplit("/", 1)[1]
             name = f"dist/{stem}"
-            source = git_file(self.upstream, revision, name) if revision else (self.upstream / name).read_text()
-            if source.count("abort(){$done({abort:!0})}") != 1:
-                raise ValueError(f"Review Stash abort adapter for {stem}")
-            source = source.replace("abort(){$done({abort:!0})}", "abort(){$done()}")
+            source = (self.upstream / name).read_text()
             if stem.startswith("bilibili.protobuf."):
-                if "$utils.ungzip(" not in source:
-                    raise ValueError(f"Review Stash gzip adapter for {stem}")
                 fflate = (PROJECT / "node_modules/fflate/umd/index.js").read_text()
                 source = (
                     "(() => {\nconst $utils = (() => {\nconst module = {exports: {}}; const exports = module.exports;\n"
@@ -177,28 +166,12 @@ class Scripts:
             if stem == "bilibili.protobuf.request.js":
                 # Stash does not expose a writable trailers field. Preserve gRPC status in
                 # the synthetic initial headers when a callback exposes trailers.
-                adapter = '''
-const stashClient = $httpClient;
-$httpClient = Object.create(stashClient);
-$httpClient.get = (request, callback) => {
-    if (!request.policy) return stashClient.get(request, callback);
-    const { policy, headers, ...options } = request;
-    return stashClient.get({
-        ...options,
-        headers: { ...headers, 'X-Stash-Selected-Proxy': encodeURIComponent(policy) },
-    }, callback);
-};
-$httpClient.post = (request, callback) => stashClient.post(request, (error, response, body) => {
-    if (response && response.trailers) {
-        response = {...response, headers: {...response.headers, ...response.trailers}};
-        delete response.trailers;
-    }
-    callback(error, response, body);
-});
-'''
+                adapter = (PROJECT / "tools/stash-client.js").read_text()
                 # Use a local parameter for the adapter. The host's global can be read-only.
                 source = "(($httpClient) => {" + adapter + source + "\n})($httpClient);\n"
-            self.local[stem] = source
+            wrapper = "stash-grpc.js" if stem.startswith("bilibili.protobuf.") else "stash.js"
+            template = (PROJECT / "tools" / wrapper).read_text()
+            self.local[stem] = template.replace("/* upstream */", source)
             return "sparkle." + stem, f"@LOCAL@/{stem}"
         if url not in self.external:
             match = re.fullmatch(r"https://raw\.githubusercontent\.com/([^/]+/[^/]+)/([^/]+)/(.+\.js)", url)
@@ -206,29 +179,43 @@ $httpClient.post = (request, callback) => stashClient.post(request, (error, resp
                 raise ValueError(f"Unsupported script URL: {url}")
             repo, ref, path = match.groups()
             if (repo, ref) not in self.refs:
-                result = subprocess.check_output(["git", "ls-remote", "--exit-code",
-                                                  f"https://github.com/{repo}.git", f"refs/heads/{ref}"], text=True)
-                self.refs[repo, ref] = result.split()[0]
+                self.refs[repo, ref] = resolve(repo, ref)
             pinned = f"https://raw.githubusercontent.com/{repo}/{self.refs[repo, ref]}/{path}"
             stem = Path(path).name
-            with urlopen(pinned, timeout=30) as response:
-                (self.candidates / stem).write_bytes(response.read())
+            (self.candidates / stem).write_bytes(download(pinned))
             self.external[url] = ("sparkle." + stem, pinned)
         return self.external[url]
 
 
-def convert(path, scripts, revision=None):
+def convert(path, scripts):
     module = path.stem
-    text = git_file(scripts.upstream, revision, path.relative_to(scripts.upstream).as_posix()) if revision else None
-    meta, sections = read_module(path, text)
+    meta, sections = read_module(path)
     config = {"name": meta["name"], "desc": meta["desc"]}
     http, providers, params = {}, {}, {}
     defaults = dict(item.split(":", 1) for item in meta.get("arguments", "").split(",") if item)
-    for key, default in defaults.items():
-        if key in PARAMS and key not in {"interface"}:
-            params.update([parameter(key, default)])
-    if params:
-        config.update({"arguments-version": 1, "arguments": params})
+    names = {}
+    inferred_types = {}
+    descriptions = meta.get("arguments-desc", "").split(r"\n\n")
+
+    def arg(name, *, json_value=False, quoted=False):
+        if name in inferred_types and inferred_types[name] != quoted:
+            raise ValueError(f"Inconsistent parameter type {module}/{name}")
+        if name not in names:
+            if name not in defaults or not json_value:
+                raise ValueError(f"Unsupported reference {module}/{name}")
+            description = next((part for part in descriptions if part.startswith(name)), "")
+            key, spec = inferred_parameter(module, name, defaults[name], description.replace(r"\n", " "), quoted)
+            inferred_types[name] = quoted
+            names[name] = key
+            params[key] = spec
+        suffix = "|json" if json_value else ""
+        return "${args." + names[name] + suffix + "}"
+
+    for name, default in defaults.items():
+        if name in PARAMS:
+            key, spec = parameter(name, default)
+            names[name] = key
+            params[key] = spec
 
     for section, lines in sections.items():
         if section == "MITM":
@@ -271,7 +258,7 @@ def convert(path, scripts, revision=None):
         elif section == "Script":
             for line in lines:
                 options = script_options(line)
-                name, url = scripts.add(options.pop("script-path"), revision)
+                name, url = scripts.add(options.pop("script-path"))
                 kind = options.pop("type")
                 providers[name] = {"url": url, "interval": 86400}
                 entry = {"name": name}
@@ -294,7 +281,7 @@ def convert(path, scripts, revision=None):
                     if argument:
                         entry["argument"] = re.sub(
                             r'"\{\{\{([^}]+)}}}"|\{\{\{([^}]+)}}}',
-                            lambda m: arg(m[1] or m[2], json_value=True), argument[1:-1])
+                            lambda m: arg(m[1] or m[2], json_value=True, quoted=bool(m[1])), argument[1:-1])
                     toggle = line.split(" = ", 1)[0].removeprefix("{{{").removesuffix("}}}")
                     if toggle in {"优化评论区加载", "空降助手", "优化CDN"}:
                         entry["argument"] = entry["argument"][:-1] + ',"enabled":' + arg(toggle, json_value=True) + "}"
@@ -313,6 +300,8 @@ def convert(path, scripts, revision=None):
             config["mtproto"] = {key: arg(key) for key in ("port", "secret", "ipv6", "dc-config-url")}
         else:
             raise ValueError(f"Unsupported section {section} in {module}")
+    if params:
+        config.update({"arguments-version": 1, "arguments": params})
     if http:
         config["http"] = http
     if providers:
@@ -353,23 +342,28 @@ def main():
     args.candidates.mkdir(parents=True, exist_ok=True)
     scripts = Scripts(args.upstream, args.candidates)
     source = args.upstream / "release/surge"
-    fallback_revision = bilibili_fallback(args.upstream)
+    fallbacks = {}
     modules = {}
-    for path in sorted((source / "module").glob("*.sgmodule")):
+    module_dir = source / "module"
+    paths = set(module_dir.glob("*.sgmodule"))
+    if not paths:
+        raise ValueError("Upstream module directory is empty")
+    paths.update(module_dir / f"{name}.sgmodule" for name in REQUIRED_MODULES)
+    for path in sorted(paths):
         if path.stem == "extra":
             _, sections = read_module(path)
             assert set(sections) == {"General"} and len(sections["General"]) == 6
             continue  # External access and LAN exposure are set in the Stash app.
-        modules[path.stem] = convert(path, scripts, fallback_revision if path.stem == "bilibili" else None)
+        modules[path.stem], revision = build_module(path, args.repository, scripts, convert)
+        if revision:
+            fallbacks[path.stem] = revision
+    if set(fallbacks) == set(modules):
+        raise ValueError("Every module failed. Keeping the existing release.")
     modules["Sparkle-Stash"] = merge([modules[name] for name in CORE])
     upstream = subprocess.check_output(["git", "-C", str(args.upstream), "rev-parse", "HEAD"], text=True).strip()
     contents = {f"{name}.stoverride": yaml.safe_dump(config, allow_unicode=True, sort_keys=False, width=10000)
                 for name, config in modules.items()}
     for stem, script in scripts.local.items():
-        # Only script entries with an explicit enabled argument use this gate.
-        if stem in {"bilibili.protobuf.request.js", "bilibili.protobuf.response.js"}:
-            adapter = (PROJECT / "tools/stash-grpc.js").read_text()
-            script = adapter.replace("/* upstream */", script)
         contents[f"scripts/{stem}"] = script
     rule_dir = source / "rule"
     assert {path.name for path in rule_dir.iterdir()} == {"Twitter.list"}
@@ -378,8 +372,8 @@ def main():
     contents["LICENSE.fflate"] = (PROJECT / "node_modules/fflate/LICENSE").read_text()
     contents["LICENSE"] = (args.upstream / "LICENSE").read_text()
     provenance = {"upstream": upstream, "external_scripts": scripts.external}
-    if fallback_revision:
-        provenance["bilibili_upstream"] = fallback_revision
+    if fallbacks:
+        provenance["fallbacks"] = fallbacks
     contents["upstream.json"] = json.dumps(provenance, ensure_ascii=False, indent=2) + "\n"
     version = hashlib.sha256(json.dumps(contents, sort_keys=True).encode()).hexdigest()
     base = f"https://raw.githubusercontent.com/{args.repository}/published/versions/{version}/scripts"
