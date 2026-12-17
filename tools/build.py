@@ -368,7 +368,8 @@ def main():
     for stem, script in scripts.local.items():
         # Only script entries with an explicit enabled argument use this gate.
         if stem in {"bilibili.protobuf.request.js", "bilibili.protobuf.response.js"}:
-            script = "if (typeof $argument === 'string' && JSON.parse($argument).enabled === false) { $done({}); } else {\n" + script + "\n}\n"
+            adapter = (PROJECT / "tools/stash-grpc.js").read_text()
+            script = adapter.replace("/* upstream */", script)
         contents[f"scripts/{stem}"] = script
     rule_dir = source / "rule"
     assert {path.name for path in rule_dir.iterdir()} == {"Twitter.list"}

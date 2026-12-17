@@ -64,6 +64,15 @@ for (const compressed of [false, true]) {
     assert.equal(result.headers['grpc-status'], '0');
 }
 
+for (const metadata of [{ headers: { 'Grpc-Status': '7' } }, { headers: {}, trailers: { 'grpc-status': '7' } }]) {
+    const [result] = await run('bilibili.protobuf.response.js', {
+        $request: search,
+        $response: { status: 200, ...metadata, body: grpc(kept) },
+    });
+    assert.deepEqual(result.body, grpc(kept));
+    assert.equal(result.headers?.['grpc-status'], undefined);
+}
+
 const progress = {
     url: server + 'app.viewunite.v1.View/ViewProgress',
     method: 'POST',
