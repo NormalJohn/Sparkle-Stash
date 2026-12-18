@@ -17,5 +17,5 @@ http:
   - mobile.12306.cn
 script-providers:
   sparkle.12306.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/4d5c92e60dd0ef1439b63a663508c9078a95fffe12c5a9cdd1ff40ceb860cb5f/scripts/12306.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/fa0d1c0d9892b6ff473954c02f694d430863a08e8ee1b722cf0a5db11ec6cacd/scripts/12306.js'
     interval: 86400
