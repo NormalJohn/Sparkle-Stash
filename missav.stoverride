@@ -15,5 +15,5 @@ http:
   - missav.ai
 script-providers:
   sparkle.webpage.missav.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/08c58182a483a1b8bdc6359a07aeeaeefc740591952e831b536461ea1dbdba1d/scripts/webpage.missav.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/ad228a111345f98d5dbc53563e082c834b9fba37a590db53932fff7f2ff13dda/scripts/webpage.missav.js'
     interval: 86400
