@@ -1,0 +1,19 @@
+name: MissAV去广告
+desc: https://missav.ai
+rules:
+- DOMAIN,creative.myavlive.com,REJECT,pre-matching
+- DOMAIN-SUFFIX,trackwilltrk.com,REJECT,pre-matching
+- DOMAIN-SUFFIX,tsyndicate.com,REJECT,pre-matching
+http:
+  script:
+  - name: sparkle.webpage.missav.js
+    type: response
+    match: ^https:\/\/missav\.ai\/(?!favicon)(?!(build|fonts|img|js|api|cdn-cgi)\/).
+    require-body: true
+    engine: webkit
+  mitm:
+  - missav.ai
+script-providers:
+  sparkle.webpage.missav.js:
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/49e15e28d16403317b3defbcb13b4d16f892a430e6b2e3048b5956d67a14f121/scripts/webpage.missav.js'
+    interval: 86400
