@@ -1,0 +1,17 @@
+name: BoxJs
+desc: https://boxjs.com
+http:
+  force-http-engine:
+  - boxjs.com
+  script:
+  - name: sparkle.chavy.boxjs.js
+    timeout: 120
+    type: request
+    match: https?:\/\/boxjs\.com
+    require-body: true
+  mitm:
+  - boxjs.com
+script-providers:
+  sparkle.chavy.boxjs.js:
+    url: https://raw.githubusercontent.com/chavyleung/scripts/66140b44be9cfbecabfa96e6a24c65d60b88c73a/box/chavy.boxjs.js
+    interval: 86400
