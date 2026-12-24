@@ -1,5 +1,5 @@
 {
-  "upstream": "5fa1f4c54eb92e6914bec388869969cd0f7a649f",
+  "upstream": "07da6586d795fff21ba0ae8e027d7dc3615a24b7",
   "external_scripts": {
     "https://raw.githubusercontent.com/kokoryh/Script/master/js/bili-suit-diy.js": [
       "sparkle.bili-suit-diy.js",

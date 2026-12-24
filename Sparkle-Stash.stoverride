@@ -269,19 +269,19 @@ http:
   - ^https?:\/\/portal\.zjzwfw\.gov\.cn\/app_api\/appHome\/selectStartPic - reject
 script-providers:
   sparkle.bilibili.protobuf.request.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/49e15e28d16403317b3defbcb13b4d16f892a430e6b2e3048b5956d67a14f121/scripts/bilibili.protobuf.request.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a91ff40f8e54678a0a70d7b6711f83155da89e111b1ad97b35a8748f4d1187e/scripts/bilibili.protobuf.request.js'
     interval: 86400
   sparkle.bili-suit-diy.js:
     url: https://raw.githubusercontent.com/kokoryh/Script/d8afcfab97fbfb3d017cfdc759ac7c9c8d784b0d/js/bili-suit-diy.js
     interval: 86400
   sparkle.bilibili.json.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/49e15e28d16403317b3defbcb13b4d16f892a430e6b2e3048b5956d67a14f121/scripts/bilibili.json.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a91ff40f8e54678a0a70d7b6711f83155da89e111b1ad97b35a8748f4d1187e/scripts/bilibili.json.js'
     interval: 86400
   sparkle.webpage.bilibili.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/49e15e28d16403317b3defbcb13b4d16f892a430e6b2e3048b5956d67a14f121/scripts/webpage.bilibili.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a91ff40f8e54678a0a70d7b6711f83155da89e111b1ad97b35a8748f4d1187e/scripts/webpage.bilibili.js'
     interval: 86400
   sparkle.bilibili.protobuf.response.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/49e15e28d16403317b3defbcb13b4d16f892a430e6b2e3048b5956d67a14f121/scripts/bilibili.protobuf.response.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a91ff40f8e54678a0a70d7b6711f83155da89e111b1ad97b35a8748f4d1187e/scripts/bilibili.protobuf.response.js'
     interval: 86400
   sparkle.youtube.response.js:
     url: https://raw.githubusercontent.com/Maasea/sgmodule/65075cdb388fc5e3094afd7e7314c67b243f3525/Script/Youtube/youtube.response.js
@@ -290,7 +290,7 @@ script-providers:
     url: https://raw.githubusercontent.com/Maasea/sgmodule/65075cdb388fc5e3094afd7e7314c67b243f3525/Script/Youtube/youtube.request.js
     interval: 86400
   sparkle.12306.js:
-    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/49e15e28d16403317b3defbcb13b4d16f892a430e6b2e3048b5956d67a14f121/scripts/12306.js'
+    url: 'https://raw.githubusercontent.com/NormalJohn/Sparkle-Stash/published/versions/5a91ff40f8e54678a0a70d7b6711f83155da89e111b1ad97b35a8748f4d1187e/scripts/12306.js'
     interval: 86400
 rules:
 - DOMAIN,dns.google,REJECT,pre-matching
